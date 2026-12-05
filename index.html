@@ -431,25 +431,51 @@
 
     <!-- SECTION 2: 4-TRACK SYNTH LOOPER & MIXER -->
     <section class="prism-card rounded-3xl p-3.5 sm:p-4 flex flex-col gap-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex flex-wrap items-center gap-2.5">
           <span class="text-xl">🔁</span>
           <h2 class="font-fun text-lg sm:text-xl font-bold tracking-wide text-white">
             2. MULTI-LAYER SYNTH LOOPER (4 INDEPENDENT LOOPS)
           </h2>
           <span id="selected-loop-badge" class="px-3 py-0.5 rounded-full bg-cyan-400/20 border border-cyan-300/50 text-cyan-200 font-fun text-xs font-bold">
-            Target: Loop 1
+            Target: Loop 1 (BASS)
           </span>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <!-- Separate Synth Magic Mix Button targeting the active Loop Slot -->
-          <button id="synth-magic-mix-btn" tabindex="-1" class="joy-btn px-4 py-2 rounded-2xl font-fun font-bold text-xs sm:text-sm bg-gradient-to-r from-[#00f0ff] via-[#b537f2] to-[#ff2a85] text-white border border-white/40 shadow-[0_0_20px_rgba(0,240,255,0.45)] cursor-pointer">
-            ✨ SYNTH MAGIC MIX (FILL SELECTED LOOP)
+          <!-- Key & Scale Selector -->
+          <div class="flex items-center gap-1.5 bg-black/40 px-2.5 py-1.5 rounded-2xl border border-white/15">
+            <label for="key-scale-select" class="text-xs font-fun font-bold text-amber-300">🎼 KEY &amp; SCALE:</label>
+            <select id="key-scale-select" class="prism-select text-xs sm:text-sm">
+              <option value="cMinor">C Minor</option>
+              <option value="aMinor">A Minor</option>
+              <option value="fMinor">F Minor</option>
+              <option value="gMinor">G Minor</option>
+              <option value="dDorian">D Dorian</option>
+              <option value="cMajor">C Major</option>
+              <option value="fMajor">F Major</option>
+              <option value="gMixolydian">G Mixolydian</option>
+              <option value="eMinorPent">E Minor Pentatonic</option>
+            </select>
+          </div>
+
+          <!-- Active Chord Progression Readout Pill -->
+          <div id="progression-pill" class="px-3 py-1.5 rounded-2xl bg-purple-500/20 border border-purple-300/40 text-purple-100 font-fun text-xs font-bold tracking-wide">
+            Chords: Cm → A♭ → E♭ → B♭
+          </div>
+
+          <!-- Magic Mix for Selected Loop Slot -->
+          <button id="synth-magic-mix-btn" tabindex="-1" class="joy-btn px-3.5 py-2 rounded-2xl font-fun font-bold text-xs sm:text-sm bg-gradient-to-r from-[#00f0ff] via-[#b537f2] to-[#ff2a85] text-white border border-white/40 shadow-[0_0_20px_rgba(0,240,255,0.45)] cursor-pointer">
+            ✨ SYNTH MAGIC MIX (SELECTED)
+          </button>
+
+          <!-- Magic Full Jam (Fills All 4 Cohesive Layers Together) -->
+          <button id="magic-full-jam-btn" tabindex="-1" class="joy-btn px-3.5 py-2 rounded-2xl font-fun font-bold text-xs sm:text-sm bg-gradient-to-r from-[#2de370] via-[#ffe600] to-[#ff7b00] text-slate-950 border border-white/50 shadow-[0_0_20px_rgba(255,230,0,0.45)] cursor-pointer">
+            🌟 MAGIC FULL JAM (ALL 4)
           </button>
 
           <button id="clear-all-loops-btn" tabindex="-1" class="joy-btn px-3 py-2 rounded-2xl font-fun font-bold text-xs bg-white/10 hover:bg-white/20 text-slate-200 cursor-pointer">
-            🗑️ CLEAR ALL 4 LOOPS
+            🗑️ CLEAR ALL
           </button>
         </div>
       </div>
@@ -505,8 +531,8 @@
         <!-- Performance Modes Bar -->
         <div class="flex flex-wrap items-center justify-between gap-2 bg-black/35 px-3 py-2 rounded-2xl border border-white/10">
           <div class="flex flex-wrap items-center gap-1.5">
-            <button id="scale-lock-btn" tabindex="-1" class="joy-btn px-3 py-1.5 rounded-xl font-fun font-bold text-xs bg-white/10 border border-white/15 text-white cursor-pointer" title="When OFF, all sharps/flats play chromatically. Turn ON to snap to C Major Pentatonic!">
-              ✨ Scale Lock: OFF
+            <button id="scale-lock-btn" tabindex="-1" class="joy-btn px-3 py-1.5 rounded-xl font-fun font-bold text-xs bg-white/10 border border-white/15 text-white cursor-pointer" title="Snap keyboard keys strictly to the active Key & Scale!">
+              ✨ Scale Lock (C Minor): OFF
             </button>
             <button id="chord-btn" tabindex="-1" class="joy-btn px-3 py-1.5 rounded-xl font-fun font-bold text-xs bg-white/10 border border-white/15 text-white cursor-pointer">
               🎶 1-Finger Chords: OFF
@@ -790,10 +816,142 @@
     const ALL_PIANO_KEYS = [...WHITE_KEYS, ...BLACK_KEYS];
 
     const SHARP_FLAT_LABELS = ['C', 'C♯/D♭', 'D', 'D♯/E♭', 'E', 'F', 'F♯/G♭', 'G', 'G♯/A♭', 'A', 'A♯/B♭', 'B'];
+    const CLEAN_NOTE_NAMES  = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+
     function midiToNoteLabel(midi) {
       const idx = ((midi % 12) + 12) % 12;
       const oct = Math.floor(midi / 12) - 1;
       return `${SHARP_FLAT_LABELS[idx]}${oct}`;
+    }
+
+    // Musical Keys, Scales & Diatonic 4-Chord Progressions (Degrees 0..6 in scale)
+    const KEY_SCALES = {
+      cMinor: {
+        label: 'C Minor',
+        root: 0,
+        intervals: [0, 2, 3, 5, 7, 8, 10],
+        progressions: [
+          [0, 5, 2, 6], // i - VI - III - VII (Cm - Ab - Eb - Bb)
+          [0, 3, 4, 0], // i - iv - v - i (Cm - Fm - Gm - Cm)
+          [0, 5, 3, 4], // i - VI - iv - v (Cm - Ab - Fm - Gm)
+          [0, 2, 5, 6]  // i - III - VI - VII (Cm - Eb - Ab - Bb)
+        ]
+      },
+      aMinor: {
+        label: 'A Minor',
+        root: 9,
+        intervals: [0, 2, 3, 5, 7, 8, 10],
+        progressions: [
+          [0, 5, 2, 6], // Am - F - C - G
+          [0, 3, 4, 0], // Am - Dm - Em - Am
+          [0, 5, 3, 4]  // Am - F - Dm - Em
+        ]
+      },
+      fMinor: {
+        label: 'F Minor',
+        root: 5,
+        intervals: [0, 2, 3, 5, 7, 8, 10],
+        progressions: [
+          [0, 5, 2, 6], // Fm - Db - Ab - Eb
+          [0, 3, 4, 0], // Fm - Bbm - Cm - Fm
+          [0, 5, 3, 6]  // Fm - Db - Bbm - Eb
+        ]
+      },
+      gMinor: {
+        label: 'G Minor',
+        root: 7,
+        intervals: [0, 2, 3, 5, 7, 8, 10],
+        progressions: [
+          [0, 5, 2, 6], // Gm - Eb - Bb - F
+          [0, 3, 4, 0], // Gm - Cm - Dm - Gm
+          [0, 5, 3, 6]  // Gm - Eb - Cm - F
+        ]
+      },
+      dDorian: {
+        label: 'D Dorian',
+        root: 2,
+        intervals: [0, 2, 3, 5, 7, 9, 10],
+        progressions: [
+          [0, 3, 0, 3], // Dm - G - Dm - G
+          [0, 6, 3, 0], // Dm - C - G - Dm
+          [0, 2, 3, 6]  // Dm - F - G - C
+        ]
+      },
+      cMajor: {
+        label: 'C Major',
+        root: 0,
+        intervals: [0, 2, 4, 5, 7, 9, 11],
+        progressions: [
+          [0, 4, 5, 3], // I - V - vi - IV (C - G - Am - F)
+          [0, 5, 3, 4], // I - vi - IV - V (C - Am - F - G)
+          [3, 4, 2, 5]  // IV - V - iii - vi (F - G - Em - Am)
+        ]
+      },
+      fMajor: {
+        label: 'F Major',
+        root: 5,
+        intervals: [0, 2, 4, 5, 7, 9, 11],
+        progressions: [
+          [0, 4, 5, 3], // F - C - Dm - Bb
+          [0, 3, 4, 0], // F - Bb - C - F
+          [0, 5, 3, 4]  // F - Dm - Bb - C
+        ]
+      },
+      gMixolydian: {
+        label: 'G Mixolydian',
+        root: 7,
+        intervals: [0, 2, 4, 5, 7, 9, 10],
+        progressions: [
+          [0, 6, 3, 0], // G - F - C - G
+          [0, 3, 6, 3], // G - C - F - C
+          [0, 4, 6, 3]  // G - Dm - F - C
+        ]
+      },
+      eMinorPent: {
+        label: 'E Minor Pentatonic',
+        root: 4,
+        intervals: [0, 3, 5, 7, 10],
+        progressions: [
+          [0, 3, 2, 4], // Em - B - A - D
+          [0, 2, 3, 0], // Em - A - B - Em
+          [0, 4, 2, 3]  // Em - D - A - B
+        ]
+      }
+    };
+
+    // Build scale MIDI note at given scale degree (supports negative or >= scale length degrees)
+    function getScaleDegreeMidi(scaleDef, degree, baseOctave) {
+      const len = scaleDef.intervals.length;
+      const octShift = Math.floor(degree / len);
+      const wrappedDeg = ((degree % len) + len) % len;
+      const semitoneOffset = scaleDef.intervals[wrappedDeg];
+      return (baseOctave + 1 + octShift) * 12 + scaleDef.root + semitoneOffset;
+    }
+
+    // Build a 3-note diatonic chord triad & chord name for a given scale degree
+    function buildScaleChord(scaleDef, degree, baseOctave) {
+      const len = scaleDef.intervals.length;
+      const rootMidi = getScaleDegreeMidi(scaleDef, degree, baseOctave);
+      // For 7-note scales, stack thirds (+2, +4 scale steps); for pentatonic, stack (+2, +3 steps)
+      const thirdStep = len >= 7 ? 2 : 2;
+      const fifthStep = len >= 7 ? 4 : 3;
+      const thirdMidi = getScaleDegreeMidi(scaleDef, degree + thirdStep, baseOctave);
+      const fifthMidi = getScaleDegreeMidi(scaleDef, degree + fifthStep, baseOctave);
+
+      const thirdInterval = thirdMidi - rootMidi;
+      const fifthInterval = fifthMidi - rootMidi;
+      const rootName = CLEAN_NOTE_NAMES[((rootMidi % 12) + 12) % 12];
+      let suffix = '';
+      if (thirdInterval === 3 && fifthInterval === 6) suffix = 'dim';
+      else if (thirdInterval === 3) suffix = 'm';
+      else if (thirdInterval !== 4) suffix = 'sus';
+
+      return {
+        degree,
+        rootMidi,
+        notes: [rootMidi, thirdMidi, fifthMidi],
+        name: `${rootName}${suffix}`
+      };
     }
 
     // 6 Queued / Instant Performance FX Pads
@@ -824,11 +982,13 @@
 
       // 4 Independent Layerable Synth Loops
       selectedLoopIdx: 0,
+      keyScaleId: 'cMinor',
+      activeProgressionDegrees: [0, 5, 2, 6],
       synthLoops: [
-        { id: 0, name: 'Loop 1', color: '#00f0ff', isRecording: false, isPlaying: false, volume: 0.85, synthId: 'reeseBass',    steps: Array.from({ length: 16 }, () => []) },
-        { id: 1, name: 'Loop 2', color: '#ff2a85', isRecording: false, isPlaying: false, volume: 0.80, synthId: 'fmRhodes',     steps: Array.from({ length: 16 }, () => []) },
-        { id: 2, name: 'Loop 3', color: '#ffe600', isRecording: false, isPlaying: false, volume: 0.80, synthId: 'superSaw',     steps: Array.from({ length: 16 }, () => []) },
-        { id: 3, name: 'Loop 4', color: '#2de370', isRecording: false, isPlaying: false, volume: 0.80, synthId: 'fmCrystalBell',steps: Array.from({ length: 16 }, () => []) }
+        { id: 0, name: 'Loop 1', role: 'BASS',   roleBadgeColor: '#2de370', color: '#00f0ff', isRecording: false, isPlaying: false, volume: 0.85, synthId: 'reeseBass',   steps: Array.from({ length: 16 }, () => []) },
+        { id: 1, name: 'Loop 2', role: 'CHORDS', roleBadgeColor: '#b537f2', color: '#ff2a85', isRecording: false, isPlaying: false, volume: 0.78, synthId: 'fmRhodes',    steps: Array.from({ length: 16 }, () => []) },
+        { id: 2, name: 'Loop 3', role: 'ARP',    roleBadgeColor: '#00f0ff', color: '#ffe600', isRecording: false, isPlaying: false, volume: 0.75, synthId: 'bubblePluck', steps: Array.from({ length: 16 }, () => []) },
+        { id: 3, name: 'Loop 4', role: 'LEAD',   roleBadgeColor: '#ff7b00', color: '#2de370', isRecording: false, isPlaying: false, volume: 0.80, synthId: 'superSaw',    steps: Array.from({ length: 16 }, () => []) }
       ],
 
       // Live Synth & Keyboard
@@ -1419,7 +1579,8 @@
           if (notes && notes.length > 0) {
             const bus = audio.loopBuses[loopIdx];
             notes.forEach(entry => {
-              audio.playSynthNote(entry.midi, playTime, stepDurationSec() * 1.35, entry.synthId || loop.synthId, bus);
+              const durSteps = entry.durSteps || 1.35;
+              audio.playSynthNote(entry.midi, playTime, stepDurationSec() * durSteps, entry.synthId || loop.synthId, bus);
             });
             const delayMs = Math.max(0, (playTime - audio.ctx.currentTime) * 1000);
             setTimeout(() => {
@@ -1514,10 +1675,30 @@
     }
 
     // --------------------------------------------------------------------------
-    // 5. 4-TRACK SYNTH LOOPER & SEPARATE SYNTH MAGIC MIX
+    // 5. 4-TRACK SYNTH LOOPER & COHESIVE ROLE-AWARE SYNTH MAGIC MIX
     // --------------------------------------------------------------------------
     function getLoopNoteCount(loop) {
       return loop.steps.reduce((acc, arr) => acc + arr.length, 0);
+    }
+
+    function getActiveChords() {
+      const scaleDef = KEY_SCALES[STATE.keyScaleId] || KEY_SCALES.cMinor;
+      return STATE.activeProgressionDegrees.map(deg => buildScaleChord(scaleDef, deg, 3));
+    }
+
+    function updateProgressionPill() {
+      const chords = getActiveChords();
+      const pill = document.getElementById('progression-pill');
+      if (pill) {
+        pill.textContent = `Chords: ${chords.map(c => c.name).join(' → ')}`;
+      }
+    }
+
+    function pickNewProgressionForScale() {
+      const scaleDef = KEY_SCALES[STATE.keyScaleId] || KEY_SCALES.cMinor;
+      const list = scaleDef.progressions;
+      STATE.activeProgressionDegrees = list[Math.floor(Math.random() * list.length)];
+      updateProgressionPill();
     }
 
     function recordNoteToArmedLoops(step, midi) {
@@ -1527,7 +1708,7 @@
         if (loop.isRecording) {
           const bucket = loop.steps[safeStep];
           if (bucket.length < 4 && !bucket.some(n => n.midi === midi)) {
-            bucket.push({ midi, synthId: STATE.activeSynthId });
+            bucket.push({ midi, synthId: STATE.activeSynthId, durSteps: 1.4 });
             loop.synthId = STATE.activeSynthId;
             loop.isPlaying = true;
             changed = true;
@@ -1539,60 +1720,202 @@
       }
     }
 
-    function generateSynthMagicMixForSelectedLoop() {
-      audio.unlock();
-      const loop = STATE.synthLoops[STATE.selectedLoopIdx];
-      if (!loop) return;
+    // Generate scale-locked, chord-aligned musical patterns tailored to each loop's role (BASS, CHORDS, ARP, LEAD)
+    function populateLoopWithCohesiveRole(loopIdx, refreshProgression = false) {
+      const loop = STATE.synthLoops[loopIdx];
+      if (!loop) return '';
 
-      // Pick a varied synth sound
-      const randomPatch = SYNTH_SOUNDS[Math.floor(Math.random() * SYNTH_SOUNDS.length)];
-      loop.synthId = randomPatch.id;
-      STATE.activeSynthId = randomPatch.id;
+      const anyOtherLoopPlaying = STATE.synthLoops.some((l, i) => i !== loopIdx && l.isPlaying && getLoopNoteCount(l) > 0);
+      if (refreshProgression && !anyOtherLoopPlaying) {
+        pickNewProgressionForScale();
+      }
 
-      // Clear previous notes in this loop slot and generate a musical pattern
+      const scaleDef = KEY_SCALES[STATE.keyScaleId] || KEY_SCALES.cMinor;
+      const chords = getActiveChords(); // 4 chords, one per 4-step bar (steps 0..3, 4..7, 8..11, 12..15)
       loop.steps = Array.from({ length: 16 }, () => []);
 
-      // Musical C Major / A Minor / Pentatonic scale pools
-      const bassNotes = [48, 48, 53, 55, 57, 60];
-      const leadNotes = [60, 62, 64, 67, 69, 72, 74, 76];
-      const chordRoots = [60, 65, 67, 69];
+      if (loop.role === 'BASS') {
+        // LOOP 1: Grounded Bassline anchored on chord roots, fifths & octaves in Octave 2-3
+        const bassPatches = ['reeseBass', 'acid303'];
+        const chosenPatch = bassPatches[Math.floor(Math.random() * bassPatches.length)];
+        loop.synthId = chosenPatch;
 
-      const isBassPatch = randomPatch.id === 'acid303' || randomPatch.id === 'reeseBass';
-      const isPadOrChord = randomPatch.id === 'dreamPad' || randomPatch.id === 'fmRhodes' || randomPatch.id === 'cosmicChoir';
+        // Pick one of 3 groovy bass rhythm templates
+        const rhythmTemplates = [
+          [0, 2, 3],       // Syncopated electro/pop pulse
+          [0, 1, 2, 3],    // Driving eighth/sixteenth octave bounce
+          [0, 2]           // Deep half-note anchor with fifth turnaround
+        ];
+        const template = rhythmTemplates[Math.floor(Math.random() * rhythmTemplates.length)];
 
-      if (isBassPatch) {
-        // Groovy syncopated bassline
-        for (let s = 0; s < 16; s++) {
-          if (s % 4 === 0 || (s % 2 === 1 && Math.random() > 0.55)) {
-            const n = bassNotes[Math.floor(Math.random() * bassNotes.length)];
-            loop.steps[s].push({ midi: n, synthId: randomPatch.id });
+        for (let bar = 0; bar < 4; bar++) {
+          const deg = STATE.activeProgressionDegrees[bar];
+          // Root in Octave 2 (note: reeseBass/acid303 apply octaveShift: -12 internally, so MIDI 48 = C3 -> sounds C2!)
+          const rootMidi = getScaleDegreeMidi(scaleDef, deg, 3);
+          const fifthMidi = getScaleDegreeMidi(scaleDef, deg + (scaleDef.intervals.length >= 7 ? 4 : 3), 3);
+          const octaveMidi = rootMidi + 12;
+
+          template.forEach((offset, idx) => {
+            const step = bar * 4 + offset;
+            let noteMidi = rootMidi;
+            let durSteps = 1.4;
+            if (offset === 0) {
+              noteMidi = rootMidi;
+              durSteps = template.length === 2 ? 1.8 : 1.3;
+            } else if (offset === 2) {
+              noteMidi = Math.random() > 0.4 ? octaveMidi : fifthMidi;
+            } else if (offset === 3) {
+              noteMidi = fifthMidi;
+              durSteps = 0.85;
+            } else if (idx === 1) {
+              noteMidi = rootMidi;
+            }
+            loop.steps[step].push({ midi: noteMidi, synthId: chosenPatch, durSteps });
+          });
+        }
+      } else if (loop.role === 'CHORDS') {
+        // LOOP 2: Scale-Matched Chord Progression aligned to the exact 4-bar chord changes
+        const chordPatches = ['fmRhodes', 'dreamPad', 'cyberBrass'];
+        const chosenPatch = chordPatches[Math.floor(Math.random() * chordPatches.length)];
+        loop.synthId = chosenPatch;
+
+        const isPad = chosenPatch === 'dreamPad';
+        // Pad sustains across each 4-step bar; Rhodes/Brass plays rhythmic stabs that complement the bass
+        const stabStyle = isPad ? 'pad' : (Math.random() > 0.5 ? 'offbeat' : 'syncopated');
+
+        for (let bar = 0; bar < 4; bar++) {
+          const chord = chords[bar]; // Built at Octave 3 (C3..B3) with root, 3rd, 5th
+          // Voicing: keep close & warm in Octave 3-4
+          const voicing = [chord.notes[0], chord.notes[1], chord.notes[2]];
+
+          if (stabStyle === 'pad') {
+            voicing.forEach(m => {
+              loop.steps[bar * 4].push({ midi: m, synthId: chosenPatch, durSteps: 3.8 });
+            });
+          } else if (stabStyle === 'offbeat') {
+            // Classic house / dub off-beat stabs on steps +1 and +3
+            [1, 3].forEach(offset => {
+              voicing.forEach(m => {
+                loop.steps[bar * 4 + offset].push({ midi: m, synthId: chosenPatch, durSteps: 1.1 });
+              });
+            });
+          } else {
+            // Syncopated chord rhythm on +0 and +2.5 (+3)
+            voicing.forEach(m => {
+              loop.steps[bar * 4].push({ midi: m, synthId: chosenPatch, durSteps: 1.6 });
+              loop.steps[bar * 4 + 3].push({ midi: m, synthId: chosenPatch, durSteps: 0.95 });
+            });
           }
         }
-      } else if (isPadOrChord) {
-        //Lush 4-bar chord stabs on beats 1 & 9
-        [0, 8].forEach(s => {
-          const root = chordRoots[Math.floor(Math.random() * chordRoots.length)];
-          [root, root + 4, root + 7].forEach(m => {
-            loop.steps[s].push({ midi: m, synthId: randomPatch.id });
-          });
-        });
-      } else {
-        // Catchy melodic arpeggio / lead motif
-        for (let s = 0; s < 16; s++) {
-          if (s % 2 === 0 || Math.random() > 0.65) {
-            const n = leadNotes[Math.floor(Math.random() * leadNotes.length)];
-            loop.steps[s].push({ midi: n, synthId: randomPatch.id });
+      } else if (loop.role === 'ARP') {
+        // LOOP 3: Interlocking Arpeggio / Pluck built strictly from each bar's chord tones
+        const arpPatches = ['bubblePluck', 'crystalHarp', 'fmBell'];
+        const chosenPatch = arpPatches[Math.floor(Math.random() * arpPatches.length)];
+        loop.synthId = chosenPatch;
+
+        const patterns = [
+          [0, 1, 2, 1], // Up-down triad
+          [0, 2, 1, 2], // Sparkling skip
+          [2, 1, 0, 1]  // Cascading down-up
+        ];
+        const pat = patterns[Math.floor(Math.random() * patterns.length)];
+
+        for (let bar = 0; bar < 4; bar++) {
+          const chord = chords[bar];
+          // Shift into Octave 4 (note: fmBell & crystalHarp already shift +12 internally)
+          const octShift = (chosenPatch === 'fmBell' || chosenPatch === 'crystalHarp') ? 0 : 12;
+          const chordTones = chord.notes.map(m => m + octShift);
+
+          for (let offset = 0; offset < 4; offset++) {
+            // Leave occasional breathing space on step 2 so chords & bass shine through
+            if (offset === 2 && Math.random() > 0.65) continue;
+            const toneIdx = pat[offset % pat.length];
+            loop.steps[bar * 4 + offset].push({
+              midi: chordTones[toneIdx],
+              synthId: chosenPatch,
+              durSteps: 0.9
+            });
           }
+        }
+      } else {
+        // LOOP 4: Singable Call-and-Response Lead Hook with recurring motif & rests
+        const leadPatches = ['superSaw', 'arcade8Bit', 'alienTheremin', 'cosmicChoir'];
+        const chosenPatch = leadPatches[Math.floor(Math.random() * leadPatches.length)];
+        loop.synthId = chosenPatch;
+
+        const baseOct = (chosenPatch === 'alienTheremin') ? 3 : 4;
+        // Build a 2-bar motif (bars 0 & 1) and vary it in bars 2 & 3 for call-and-response cohesion
+        const motifOffsets = [
+          [0, 2, 3], // Bar 0 call
+          [0, 2]     // Bar 1 response with space
+        ];
+
+        for (let bar = 0; bar < 4; bar++) {
+          const deg = STATE.activeProgressionDegrees[bar];
+          const isResponseBar = bar % 2 === 1;
+          const offsets = motifOffsets[bar % 2];
+
+          offsets.forEach((offset, idx) => {
+            const step = bar * 4 + offset;
+            // Land on stable chord tones (root, 3rd, or 5th of current bar's chord) on strong beats
+            let targetDegree = deg;
+            if (idx === 0) {
+              targetDegree = deg + (Math.random() > 0.45 ? 2 : 0); // 3rd or Root
+            } else if (isResponseBar && idx === offsets.length - 1) {
+              targetDegree = deg; // Resolve back to chord root at end of 2-bar phrase
+            } else {
+              // Stepwise neighbor or fifth
+              const choices = [deg + 1, deg + 2, deg + 4];
+              targetDegree = choices[Math.floor(Math.random() * choices.length)];
+            }
+
+            const midi = getScaleDegreeMidi(scaleDef, targetDegree, baseOct);
+            const durSteps = (idx === offsets.length - 1) ? 1.8 : 1.1;
+            loop.steps[step].push({ midi, synthId: chosenPatch, durSteps });
+          });
         }
       }
 
       loop.isPlaying = true;
+      return chords.map(c => c.name).join(' → ');
+    }
+
+    function generateSynthMagicMixForSelectedLoop() {
+      audio.unlock();
+      const idx = STATE.selectedLoopIdx;
+      const loop = STATE.synthLoops[idx];
+      if (!loop) return;
+
+      const progStr = populateLoopWithCohesiveRole(idx, true);
+      STATE.activeSynthId = loop.synthId;
+
       ensureClockStarted();
       renderSynthPills();
       renderSynthLoops();
 
+      const patchObj = SYNTH_SOUNDS.find(p => p.id === loop.synthId) || SYNTH_SOUNDS[0];
+      const scaleLabel = (KEY_SCALES[STATE.keyScaleId] || KEY_SCALES.cMinor).label;
       spawnBurst(window.innerWidth * 0.5, window.innerHeight * 0.45, 32, loop.color, '✨');
-      showToast(`✨ ${loop.name.toUpperCase()} FILLED WITH ${randomPatch.name.toUpperCase()}!`);
+      showToast(`✨ ${loop.name} (${loop.role}): ${patchObj.name} in ${scaleLabel} [${progStr}]`);
+    }
+
+    function generateMagicFullJam() {
+      audio.unlock();
+      pickNewProgressionForScale();
+      let progStr = '';
+      for (let i = 0; i < STATE.synthLoops.length; i++) {
+        progStr = populateLoopWithCohesiveRole(i, false);
+      }
+      STATE.activeSynthId = STATE.synthLoops[STATE.selectedLoopIdx].synthId;
+
+      ensureClockStarted();
+      renderSynthPills();
+      renderSynthLoops();
+
+      const scaleLabel = (KEY_SCALES[STATE.keyScaleId] || KEY_SCALES.cMinor).label;
+      spawnHalo('#00f0ff');
+      spawnBurst(window.innerWidth * 0.5, window.innerHeight * 0.45, 42, '#ffe600', '🌟');
+      showToast(`🌟 FULL 4-LOOP JAM IN ${scaleLabel.toUpperCase()} [${progStr}]!`);
     }
 
     function renderSynthLoops() {
@@ -1600,7 +1923,7 @@
       container.innerHTML = '';
 
       const selectedLoop = STATE.synthLoops[STATE.selectedLoopIdx];
-      document.getElementById('selected-loop-badge').textContent = `Target: ${selectedLoop.name}`;
+      document.getElementById('selected-loop-badge').textContent = `Target: ${selectedLoop.name} (${selectedLoop.role})`;
       document.getElementById('selected-loop-badge').style.borderColor = selectedLoop.color;
       document.getElementById('selected-loop-badge').style.color = selectedLoop.color;
 
@@ -1620,20 +1943,21 @@
           renderSynthLoops();
         });
 
-        // Header Row: Loop Title + Patch Tag + Clear Button
+        // Header Row: Loop Title + Role Badge + Patch Tag + Clear Button
         const topRow = document.createElement('div');
         topRow.className = 'flex items-center justify-between gap-1';
         topRow.innerHTML = `
           <div class="flex items-center gap-1.5 truncate">
             <span class="w-3 h-3 rounded-full shrink-0" style="background:${loop.color}; box-shadow: 0 0 8px ${loop.color};"></span>
             <span class="font-fun font-bold text-sm text-white">${loop.name}</span>
+            <span class="text-[9px] font-fun font-extrabold px-1.5 py-0.5 rounded-md text-slate-950 shrink-0" style="background:${loop.roleBadgeColor};">${loop.role}</span>
             <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-slate-200 truncate">${patchObj.icon} ${patchObj.name}</span>
           </div>
         `;
 
         const clearBtn = document.createElement('button');
         clearBtn.tabIndex = -1;
-        clearBtn.className = 'joy-btn px-2 py-0.5 rounded-lg font-fun font-bold text-[10px] bg-white/10 hover:bg-white/20 text-slate-300 cursor-pointer';
+        clearBtn.className = 'joy-btn px-2 py-0.5 rounded-lg font-fun font-bold text-[10px] bg-white/10 hover:bg-white/20 text-slate-300 cursor-pointer shrink-0';
         clearBtn.textContent = '🗑️';
         clearBtn.title = `Clear ${loop.name}`;
         clearBtn.addEventListener('click', () => {
@@ -2018,8 +2342,13 @@
     }
 
     function getKeyMidi(keyObj) {
-      const semi = STATE.scaleLock ? keyObj.pentatonicSemitone : keyObj.semitone;
-      return getOctaveBaseMidi() + semi;
+      if (!STATE.scaleLock) {
+        return getOctaveBaseMidi() + keyObj.semitone;
+      }
+      // Lock keys cleanly to the active Key & Scale!
+      const scaleDef = KEY_SCALES[STATE.keyScaleId] || KEY_SCALES.cMinor;
+      const degreeIdx = keyObj.whiteIdx !== undefined ? keyObj.whiteIdx : BLACK_KEYS.indexOf(keyObj);
+      return getScaleDegreeMidi(scaleDef, degreeIdx, STATE.octave);
     }
 
     function renderChromaticPiano() {
@@ -2300,8 +2629,27 @@
     });
 
     // Synth Loops Controls
+    document.getElementById('key-scale-select').addEventListener('change', (e) => {
+      audio.unlock();
+      STATE.keyScaleId = e.target.value;
+      pickNewProgressionForScale();
+      const scaleDef = KEY_SCALES[STATE.keyScaleId];
+      const scaleLockBtn = document.getElementById('scale-lock-btn');
+      if (scaleLockBtn) {
+        scaleLockBtn.textContent = `✨ Scale Lock (${scaleDef.label}): ${STATE.scaleLock ? 'ON' : 'OFF'}`;
+      }
+      renderChromaticPiano();
+      const chords = getActiveChords().map(c => c.name).join(' → ');
+      showToast(`🎼 KEY & SCALE: ${scaleDef.label.toUpperCase()} [${chords}]`);
+    });
+
     document.getElementById('synth-magic-mix-btn').addEventListener('click', (e) => {
       generateSynthMagicMixForSelectedLoop();
+      e.currentTarget.blur();
+    });
+
+    document.getElementById('magic-full-jam-btn').addEventListener('click', (e) => {
+      generateMagicFullJam();
       e.currentTarget.blur();
     });
 
@@ -2344,7 +2692,8 @@
     document.getElementById('scale-lock-btn').addEventListener('click', (e) => {
       audio.unlock();
       STATE.scaleLock = !STATE.scaleLock;
-      e.currentTarget.textContent = `✨ Scale Lock: ${STATE.scaleLock ? 'ON' : 'OFF'}`;
+      const scaleLabel = (KEY_SCALES[STATE.keyScaleId] || KEY_SCALES.cMinor).label;
+      e.currentTarget.textContent = `✨ Scale Lock (${scaleLabel}): ${STATE.scaleLock ? 'ON' : 'OFF'}`;
       e.currentTarget.className = STATE.scaleLock
         ? 'joy-btn px-3 py-1.5 rounded-xl font-fun font-bold text-xs bg-emerald-400 text-slate-950 shadow-[0_0_12px_rgba(45,227,112,0.5)] cursor-pointer'
         : 'joy-btn px-3 py-1.5 rounded-xl font-fun font-bold text-xs bg-white/10 border border-white/15 text-white cursor-pointer';
@@ -2471,6 +2820,7 @@
     // Boot Studio
     window.addEventListener('load', () => {
       loadBeatPreset('neonPop');
+      updateProgressionPill();
       renderSynthLoops();
       renderSynthPills();
       renderChromaticPiano();
