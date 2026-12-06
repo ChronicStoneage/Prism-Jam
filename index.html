@@ -49,6 +49,16 @@
       pointer-events: none;
     }
 
+    /* Foreground Star Glitter Overlay (Renders on top of all UI panels) */
+    #glitter-overlay {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 9999;
+      pointer-events: none;
+    }
+
     /* Glossy Iridescent Glass Cards */
     .prism-card {
       background: linear-gradient(155deg, rgba(26, 18, 58, 0.89), rgba(11, 8, 26, 0.95));
@@ -166,12 +176,10 @@
       background: var(--pad-color);
       border-color: #ffffff;
       box-shadow: 0 0 15px var(--pad-color), inset 0 0 8px rgba(255, 255, 255, 0.75);
-      transform: scale(1.03);
     }
     .seq-pad.active.col-active {
-      transform: scale(1.22);
-      filter: brightness(1.4);
-      box-shadow: 0 0 26px #ffffff, 0 0 32px var(--pad-color);
+      filter: brightness(1.48);
+      box-shadow: 0 0 24px #ffffff, 0 0 30px var(--pad-color), inset 0 0 12px #ffffff;
       z-index: 10;
     }
 
@@ -280,6 +288,9 @@
 
   <!-- Full-Screen Reactive Lightshow, Spectrum & Glitter Canvas -->
   <canvas id="prism-canvas"></canvas>
+
+  <!-- Foreground Star Glitter Overlay Canvas -->
+  <canvas id="glitter-overlay"></canvas>
 
   <!-- MAIN STUDIO LAYOUT -->
   <div class="relative z-10 max-w-[1440px] mx-auto px-3 sm:px-5 py-3 flex flex-col gap-3.5">
@@ -400,7 +411,7 @@
       </div>
 
       <!-- 6-Track Grid -->
-      <div class="overflow-x-auto pb-1">
+      <div class="overflow-x-auto overflow-y-hidden py-1">
         <div class="min-w-[700px]">
           <div id="step-header-row" class="grid grid-cols-[165px_repeat(16,minmax(0,1fr))] gap-1.5 mb-1.5 px-1 items-center">
             <div class="text-[11px] font-fun uppercase tracking-wider text-slate-300">DRUM PAD &amp; MUTE</div>
@@ -674,6 +685,11 @@
           <div class="grid grid-cols-3 gap-1.5" id="perf-fx-grid">
             <!-- Populated by JS -->
           </div>
+
+          <!-- Queued 64-Step (4-Bar) Lead Solo Magic Generator -->
+          <button id="solo-magic-btn" tabindex="-1" class="joy-btn w-full py-2.5 px-3 rounded-xl font-fun font-bold text-xs sm:text-sm text-center border-2 border-orange-300/60 bg-gradient-to-r from-[#ff7b00]/30 via-[#ff2a85]/30 to-[#b537f2]/30 hover:from-[#ff7b00]/45 hover:to-[#ff2a85]/45 text-white cursor-pointer">
+            🎸 SOLO MAGIC GENERATOR (64-BEAT SOLO)
+          </button>
         </div>
       </section>
 
@@ -814,34 +830,46 @@
         }
       },
       cosmicDisco: {
-        bpm: 120,
+        bpm: 122,
         patterns: {
           kick:  [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
           snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
-          hat:   [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,1],
+          hat:   [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0],
           clap:  [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
-          perc:  [1,0,1,0, 0,1,0,1, 1,0,1,0, 0,1,0,1],
-          zap:   [0,0,0,0, 0,0,0,1, 0,0,0,0, 0,0,0,1]
+          perc:  [0,0,0,1, 0,0,1,0, 0,0,0,1, 0,0,1,1],
+          zap:   [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,1]
         }
       }
     };
 
-    // 24 Dramatically Varied Synth Sounds Organized Into 4 Rows of 6 Patches
+    // 30 Dramatically Varied Synth Sounds Organized Into 5 Rows of 6 Patches
     const SYNTH_ROWS = [
       {
         category: 'ROW 1 • BASSES',
         badgeColor: '#2de370',
         patches: [
-          { id: 'acid303',    name: 'Acid 303 Bass',    icon: '🧪', color: '#2de370', type: 'acid',     wave1: 'sawtooth', wave2: 'square',   detune: 5,  attack: 0.008, decay: 0.24, sustain: 0.25, release: 0.14, octaveShift: -12, filterEnv: 3400, q: 11 },
-          { id: 'reeseBass',  name: 'Sub Reese Bass',   icon: '🔊', color: '#ff7b00', type: 'reese',    wave1: 'sawtooth', wave2: 'sawtooth', detune: 34, attack: 0.02,  decay: 0.30, sustain: 0.85, release: 0.25, octaveShift: -12, filterEnv: 900,  q: 3 },
-          { id: 'wobbleDub',  name: 'Wobble Dub Bass',  icon: '🌀', color: '#00f0ff', type: 'wobble',   wave1: 'sawtooth', wave2: 'square',   detune: 14, attack: 0.015, decay: 0.35, sustain: 0.80, release: 0.22, octaveShift: -12, wobbleRate: 5.5, q: 7 },
-          { id: 'fmSlapBass', name: 'FM Slap Bass',     icon: '🎸', color: '#ffe600', type: 'fm',       wave1: 'sine',     wave2: 'triangle', fmRatio: 3.0, fmIndex: 240, attack: 0.004, decay: 0.22, sustain: 0.20, release: 0.16, octaveShift: -12 },
-          { id: 'moogBass',   name: 'Analog Moog Bass', icon: '🎛️', color: '#ff2a85', type: 'acid',     wave1: 'sawtooth', wave2: 'sawtooth', detune: 9,  attack: 0.01,  decay: 0.28, sustain: 0.48, release: 0.18, octaveShift: -12, filterEnv: 2100, q: 5 },
-          { id: 'glide808',   name: '808 Glide Sub',    icon: '💣', color: '#b537f2', type: 'pluck',    wave1: 'sine',     wave2: 'triangle', detune: 2,  attack: 0.006, decay: 0.45, sustain: 0.45, release: 0.30, octaveShift: -12, pitchDrop: 1.55 }
+          { id: 'acid303',    name: 'Acid 303 Bass',    icon: '🧪', color: '#2de370', type: 'acid',     wave1: 'sawtooth', wave2: 'triangle', detune: 4,  attack: 0.008, decay: 0.24, sustain: 0.25, release: 0.14, octaveShift: -12, filterEnv: 1500, q: 6.5, subWeight: 0.55 },
+          { id: 'reeseBass',  name: 'Sub Reese Bass',   icon: '🔊', color: '#ff7b00', type: 'reese',    wave1: 'sawtooth', wave2: 'sawtooth', detune: 22, attack: 0.02,  decay: 0.30, sustain: 0.85, release: 0.25, octaveShift: -12, lowpassCap: 420, subWeight: 0.70 },
+          { id: 'wobbleDub',  name: 'Wobble Dub Bass',  icon: '🌀', color: '#00f0ff', type: 'wobble',   wave1: 'triangle', wave2: 'sawtooth', detune: 10, attack: 0.015, decay: 0.35, sustain: 0.80, release: 0.22, octaveShift: -12, wobbleRate: 5.5, q: 4.5, subWeight: 0.65 },
+          { id: 'fmSlapBass', name: 'FM Slap Bass',     icon: '🎸', color: '#ffe600', type: 'fm',       wave1: 'sine',     wave2: 'triangle', fmRatio: 2.0, fmIndex: 135, attack: 0.004, decay: 0.22, sustain: 0.20, release: 0.16, octaveShift: -12, lowpassCap: 950, subWeight: 0.50 },
+          { id: 'moogBass',   name: 'Analog Moog Bass', icon: '🎛️', color: '#ff2a85', type: 'acid',     wave1: 'sawtooth', wave2: 'triangle', detune: 7,  attack: 0.01,  decay: 0.28, sustain: 0.48, release: 0.18, octaveShift: -12, filterEnv: 1100, q: 3.5, subWeight: 0.65 },
+          { id: 'glide808',   name: '808 Glide Sub',    icon: '💣', color: '#b537f2', type: 'pluck',    wave1: 'sine',     wave2: 'sine',     detune: 1,  attack: 0.006, decay: 0.52, sustain: 0.55, release: 0.32, octaveShift: -12, pitchDrop: 1.55, lowpassCap: 260, subWeight: 0.85 }
         ]
       },
       {
-        category: 'ROW 2 • KEYS & PADS',
+        category: 'ROW 2 • DUBSTEP & DEEP SUBS',
+        badgeColor: '#ff2a85',
+        patches: [
+          { id: 'riddimGrowl',   name: 'Riddim Growl Sub',  icon: '👹', color: '#ff2a85', type: 'fm',      wave1: 'sine',     wave2: 'triangle', fmRatio: 1.5, fmIndex: 190, attack: 0.012, decay: 0.34, sustain: 0.82, release: 0.22, octaveShift: -12, lowpassCap: 540, subWeight: 0.90, gainBoost: 1.15 },
+          { id: 'filthWobble',   name: 'Filth Wobble Bass', icon: '👾', color: '#2de370', type: 'wobble',  wave1: 'sawtooth', wave2: 'triangle', detune: 16,  attack: 0.01,  decay: 0.38, sustain: 0.85, release: 0.22, octaveShift: -12, wobbleRate: 6.0, q: 5.5, subWeight: 0.88, gainBoost: 1.15 },
+          { id: 'neuroRezz',     name: 'Neuro Rezz Sub',    icon: '🧬', color: '#00f0ff', type: 'reese',   wave1: 'sawtooth', wave2: 'triangle', detune: 26,  attack: 0.015, decay: 0.35, sustain: 0.85, release: 0.24, octaveShift: -12, lowpassCap: 460, subWeight: 0.90, gainBoost: 1.15 },
+          { id: 'subZeroDrop',   name: 'Sub-Zero Sine Drop',icon: '🧊', color: '#4ff0ff', type: 'pluck',   wave1: 'sine',     wave2: 'sine',     detune: 0,   attack: 0.005, decay: 0.60, sustain: 0.72, release: 0.36, octaveShift: -12, pitchDrop: 1.85, lowpassCap: 210, subWeight: 1.0,  gainBoost: 1.25 },
+          { id: 'screamFmBass',  name: 'Scream FM Bass',    icon: '⚡', color: '#ffe600', type: 'fm',      wave1: 'triangle', wave2: 'sine',     fmRatio: 3.0, fmIndex: 230, attack: 0.008, decay: 0.28, sustain: 0.72, release: 0.18, octaveShift: -12, lowpassCap: 780, subWeight: 0.82, gainBoost: 1.10 },
+          { id: 'cyberHornBass', name: 'Cyber Horn Bass',   icon: '📯', color: '#ff7b00', type: 'acid',    wave1: 'sawtooth', wave2: 'triangle', detune: 12,  attack: 0.02,  decay: 0.34, sustain: 0.80, release: 0.22, octaveShift: -12, filterEnv: 950,  q: 4.5, subWeight: 0.90, gainBoost: 1.15 }
+        ]
+      },
+      {
+        category: 'ROW 3 • KEYS & PADS',
         badgeColor: '#b537f2',
         patches: [
           { id: 'fmRhodes',      name: 'Electric Rhodes',  icon: '🎹', color: '#00f0ff', type: 'fm',       wave1: 'sine',     wave2: 'sine',     fmRatio: 2,   fmIndex: 140, attack: 0.01, decay: 0.45, sustain: 0.35, release: 0.40, octaveShift: 0 },
@@ -853,7 +881,7 @@
         ]
       },
       {
-        category: 'ROW 3 • PLUCKS & BELLS',
+        category: 'ROW 4 • PLUCKS & BELLS',
         badgeColor: '#00f0ff',
         patches: [
           { id: 'bubblePluck', name: 'Bubble Pluck',    icon: '🫧', color: '#00a6ff', type: 'pluck',    wave1: 'triangle', wave2: 'sine',     detune: 8,   attack: 0.006, decay: 0.20, sustain: 0.08, release: 0.22, octaveShift: 0,  pitchDrop: 1.35 },
@@ -865,15 +893,15 @@
         ]
       },
       {
-        category: 'ROW 4 • LEADS & FX',
+        category: 'ROW 5 • LEADS & FX',
         badgeColor: '#ff7b00',
         patches: [
-          { id: 'superSaw',      name: 'Super-Saw Lead', icon: '🚀', color: '#ff2a85', type: 'supersaw', wave1: 'sawtooth', wave2: 'sawtooth', detune: 24,  attack: 0.015, decay: 0.25, sustain: 0.78, release: 0.28, octaveShift: 0,  filterEnv: 5000, q: 2 },
-          { id: 'arcade8Bit',    name: '8-Bit Square',   icon: '👾', color: '#8ce600', type: 'standard', wave1: 'square',   wave2: 'square',   detune: 4,   attack: 0.004, decay: 0.14, sustain: 0.60, release: 0.10, octaveShift: 0 },
-          { id: 'cyberBrass',    name: 'Cyber Brass',    icon: '🎺', color: '#ff5e3a', type: 'acid',     wave1: 'sawtooth', wave2: 'sawtooth', detune: 14,  attack: 0.07,  decay: 0.28, sustain: 0.68, release: 0.24, octaveShift: 0,  filterEnv: 3200, q: 4 },
-          { id: 'alienTheremin', name: 'Alien Theremin', icon: '🛸', color: '#e056fd', type: 'theremin', wave1: 'sine',     wave2: 'triangle', detune: 6,   attack: 0.09,  decay: 0.20, sustain: 0.85, release: 0.35, octaveShift: 12 },
-          { id: 'syncLead',      name: 'Sync Lead',      icon: '⚡', color: '#00f0ff', type: 'acid',     wave1: 'square',   wave2: 'sawtooth', detune: 18,  attack: 0.01,  decay: 0.22, sustain: 0.72, release: 0.22, octaveShift: 0,  filterEnv: 4600, q: 6.5 },
-          { id: 'saxReed',       name: 'Saxophone Reed', icon: '🎷', color: '#ffe600', type: 'choir',    wave1: 'sawtooth', wave2: 'square',   detune: 8,   attack: 0.045, decay: 0.25, sustain: 0.74, release: 0.22, octaveShift: 0 }
+          { id: 'superSaw',      name: 'Super-Saw Lead', icon: '🚀', color: '#ff2a85', type: 'supersaw', wave1: 'sawtooth', wave2: 'sawtooth', detune: 24,  attack: 0.015, decay: 0.25, sustain: 0.78, release: 0.28, octaveShift: 0,  filterEnv: 5000, q: 2, gainBoost: 1.38 },
+          { id: 'arcade8Bit',    name: '8-Bit Square',   icon: '👾', color: '#8ce600', type: 'standard', wave1: 'square',   wave2: 'square',   detune: 4,   attack: 0.004, decay: 0.14, sustain: 0.60, release: 0.10, octaveShift: 0, gainBoost: 1.35 },
+          { id: 'cyberBrass',    name: 'Cyber Brass',    icon: '🎺', color: '#ff5e3a', type: 'acid',     wave1: 'sawtooth', wave2: 'sawtooth', detune: 14,  attack: 0.07,  decay: 0.28, sustain: 0.68, release: 0.24, octaveShift: 0,  filterEnv: 3200, q: 4, gainBoost: 1.42 },
+          { id: 'alienTheremin', name: 'Alien Theremin', icon: '🛸', color: '#e056fd', type: 'theremin', wave1: 'sine',     wave2: 'triangle', detune: 6,   attack: 0.09,  decay: 0.20, sustain: 0.85, release: 0.35, octaveShift: 12, gainBoost: 1.45 },
+          { id: 'syncLead',      name: 'Sync Lead',      icon: '⚡', color: '#00f0ff', type: 'acid',     wave1: 'square',   wave2: 'sawtooth', detune: 18,  attack: 0.01,  decay: 0.22, sustain: 0.72, release: 0.22, octaveShift: 0,  filterEnv: 4600, q: 6.5, gainBoost: 1.38 },
+          { id: 'saxReed',       name: 'Saxophone Reed', icon: '🎷', color: '#ffe600', type: 'choir',    wave1: 'sawtooth', wave2: 'square',   detune: 8,   attack: 0.045, decay: 0.25, sustain: 0.74, release: 0.22, octaveShift: 0, gainBoost: 1.48 }
         ]
       }
     ];
@@ -1153,10 +1181,10 @@
       keyScaleId: 'cMinor',
       activeProgressionDegrees: [0, 5, 2, 6],
       synthLoops: [
-        { id: 0, name: 'Loop 1', role: 'BASS',   roleBadgeColor: '#2de370', color: '#00f0ff', isRecording: false, isPlaying: false, volume: 0.85, synthId: 'reeseBass',   steps: Array.from({ length: 16 }, () => []) },
-        { id: 1, name: 'Loop 2', role: 'CHORDS', roleBadgeColor: '#b537f2', color: '#ff2a85', isRecording: false, isPlaying: false, volume: 0.78, synthId: 'fmRhodes',    steps: Array.from({ length: 16 }, () => []) },
-        { id: 2, name: 'Loop 3', role: 'ARP',    roleBadgeColor: '#00f0ff', color: '#ffe600', isRecording: false, isPlaying: false, volume: 0.75, synthId: 'bubblePluck', steps: Array.from({ length: 16 }, () => []) },
-        { id: 3, name: 'Loop 4', role: 'LEAD',   roleBadgeColor: '#ff7b00', color: '#2de370', isRecording: false, isPlaying: false, volume: 0.80, synthId: 'superSaw',    steps: Array.from({ length: 16 }, () => []) }
+        { id: 0, name: 'Loop 1', role: 'BASS',   roleBadgeColor: '#2de370', color: '#00f0ff', isRecording: false, isPlaying: false, volume: 0.85, synthId: 'reeseBass',   octaveOffset: 0, steps: Array.from({ length: 16 }, () => []) },
+        { id: 1, name: 'Loop 2', role: 'CHORDS', roleBadgeColor: '#b537f2', color: '#ff2a85', isRecording: false, isPlaying: false, volume: 0.78, synthId: 'fmRhodes',    octaveOffset: 0, steps: Array.from({ length: 16 }, () => []) },
+        { id: 2, name: 'Loop 3', role: 'ARP',    roleBadgeColor: '#00f0ff', color: '#ffe600', isRecording: false, isPlaying: false, volume: 0.75, synthId: 'bubblePluck', octaveOffset: 0, steps: Array.from({ length: 16 }, () => []) },
+        { id: 3, name: 'Loop 4', role: 'LEAD',   roleBadgeColor: '#ff7b00', color: '#2de370', isRecording: false, isPlaying: false, volume: 0.80, synthId: 'superSaw',    octaveOffset: 0, steps: Array.from({ length: 16 }, () => []) }
       ],
 
       // Synced Vocal Loop State
@@ -1184,7 +1212,13 @@
       // Queued / Instant Performance FX
       queueToNextBar: true,
       queuedFxIds: new Set(),
-      stutterRemainingSteps: 0
+      stutterRemainingSteps: 0,
+
+      // Queued 64-Step (4-Bar) Lead Solo Generator State
+      soloQueued: false,
+      soloActiveSteps: [],
+      soloCursor: 0,
+      soloSynthId: 'superSaw'
     };
 
     // --------------------------------------------------------------------------
@@ -1201,6 +1235,7 @@
         this.drumBus = null;
         this.liveSynthBus = null;
         this.vocalBus = null;
+        this.cleanSubBus = null;
         this.loopBuses = [];
 
         this.fxSumBus = null;
@@ -1250,6 +1285,16 @@
           this.drumBus = this.ctx.createGain();
           this.drumBus.gain.value = STATE.drumVolume;
           this.drumBus.connect(this.limiter);
+
+          // Dedicated Clean Sub-Bass Bus (bypasses drive/reverb/delay so deep bass stays warm & punchy!)
+          this.cleanSubBus = this.ctx.createGain();
+          this.cleanSubBus.gain.value = 0.95;
+          const subLowpass = this.ctx.createBiquadFilter();
+          subLowpass.type = 'lowpass';
+          subLowpass.frequency.value = 180;
+          subLowpass.Q.value = 0.8;
+          this.cleanSubBus.connect(subLowpass);
+          subLowpass.connect(this.limiter);
 
           // Synth & FX Bus
           this.fxSumBus = this.ctx.createGain();
@@ -1450,38 +1495,38 @@
             noise.buffer = this.noiseBuffer;
             const bp = this.ctx.createBiquadFilter();
             bp.type = 'bandpass';
-            bp.frequency.value = STATE.drumKitId === 'lofiTape' ? 1150 : 1550;
-            bp.Q.value = 1.9;
+            bp.frequency.value = 1400;
+            bp.Q.value = 1.6;
             const gain = this.ctx.createGain();
-            const dur = idx === 2 ? 0.22 : 0.025;
-            gain.gain.setValueAtTime(0.68, t + offset);
-            gain.gain.exponentialRampToValueAtTime(0.001, t + offset + dur);
+            const isLast = idx === 2;
+            gain.gain.setValueAtTime(0.55, t + offset);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + offset + (isLast ? 0.22 : 0.03));
             noise.connect(bp);
             bp.connect(gain);
             gain.connect(this.drumBus);
             noise.start(t + offset);
-            noise.stop(t + offset + dur + 0.01);
+            noise.stop(t + offset + (isLast ? 0.24 : 0.04));
           });
         } else if (id === 'perc') {
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
-          osc.type = STATE.drumKitId === 'cosmicSciFi' ? 'sawtooth' : 'sine';
+          osc.type = 'triangle';
           osc.frequency.setValueAtTime(kit.percPitch, t);
-          osc.frequency.exponentialRampToValueAtTime(kit.percPitch * 0.42, t + 0.14);
-          gain.gain.setValueAtTime(0.65, t);
+          osc.frequency.exponentialRampToValueAtTime(kit.percPitch * 0.45, t + 0.14);
+          gain.gain.setValueAtTime(0.7, t);
           gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
           osc.connect(gain);
           gain.connect(this.drumBus);
           osc.start(t);
-          osc.stop(t + 0.17);
+          osc.stop(t + 0.18);
         } else if (id === 'zap') {
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
           osc.type = 'sawtooth';
           osc.frequency.setValueAtTime(kit.zapStart, t);
-          osc.frequency.exponentialRampToValueAtTime(95, t + 0.19);
-          gain.gain.setValueAtTime(0.5, t);
-          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.21);
+          osc.frequency.exponentialRampToValueAtTime(110, t + 0.18);
+          gain.gain.setValueAtTime(0.48, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.20);
           osc.connect(gain);
           gain.connect(this.drumBus);
           osc.start(t);
@@ -1489,22 +1534,64 @@
         }
       }
 
-      // Multi-Engine Synth Voice (Supports FM, Acid Filter Env, SuperSaw, Pluck, Formant Choir)
+      // Multi-Engine Synth Voice (Supports FM, Acid Filter Env, SuperSaw, Pluck, Formant Choir + Clean Sub Layer)
       playSynthNote(midi, time = null, autoDuration = null, synthIdOverride = null, targetBus = null) {
         this.unlock();
         const t = Math.max(this.ctx.currentTime, time || this.ctx.currentTime);
         const patch = SYNTH_SOUNDS.find(s => s.id === (synthIdOverride || STATE.activeSynthId)) || SYNTH_SOUNDS[0];
-        const actualMidi = midi + (patch.octaveShift || 0);
+        const actualMidi = Math.max(24, midi + (patch.octaveShift || 0));
         const freq = 440 * Math.pow(2, (actualMidi - 69) / 12);
         const dest = targetBus || this.liveSynthBus;
 
         const env = this.ctx.createGain();
+        const peakGain = 0.26 * (patch.gainBoost || 1.0);
         env.gain.setValueAtTime(0.0001, t);
-        env.gain.linearRampToValueAtTime(0.28, t + patch.attack);
-        env.gain.exponentialRampToValueAtTime(Math.max(0.001, 0.28 * patch.sustain), t + patch.attack + patch.decay);
-        env.connect(dest);
+        env.gain.linearRampToValueAtTime(peakGain, t + patch.attack);
+        env.gain.exponentialRampToValueAtTime(Math.max(0.001, peakGain * patch.sustain), t + patch.attack + patch.decay);
+
+        // Optional patch-level warmth lowpass so deep bass harmonics never sound buzzy/crunchy
+        let voiceDest = dest;
+        if (patch.lowpassCap) {
+          const warmFilter = this.ctx.createBiquadFilter();
+          warmFilter.type = 'lowpass';
+          warmFilter.frequency.setValueAtTime(patch.lowpassCap, t);
+          warmFilter.Q.value = 1.4;
+          env.connect(warmFilter);
+          warmFilter.connect(dest);
+        } else {
+          env.connect(voiceDest);
+        }
 
         const nodesToStop = [];
+
+        // Dedicated Pure Sine Sub-Bass Oscillator for Bass & Dubstep Patches
+        let subEnv = null;
+        if (patch.subWeight && this.cleanSubBus) {
+          const subOsc = this.ctx.createOscillator();
+          subEnv = this.ctx.createGain();
+          subOsc.type = 'sine';
+          // Keep sub fundamental firmly in the 36Hz–85Hz chest-thump range
+          let subFreq = freq;
+          while (subFreq > 85) subFreq *= 0.5;
+          while (subFreq < 34) subFreq *= 2;
+
+          if (patch.pitchDrop) {
+            subOsc.frequency.setValueAtTime(subFreq * patch.pitchDrop, t);
+            subOsc.frequency.exponentialRampToValueAtTime(subFreq, t + 0.065);
+          } else {
+            subOsc.frequency.setValueAtTime(subFreq, t);
+          }
+
+          const subPeak = 0.42 * patch.subWeight;
+          subEnv.gain.setValueAtTime(0.0001, t);
+          subEnv.gain.linearRampToValueAtTime(subPeak, t + Math.min(0.015, patch.attack));
+          subEnv.gain.exponentialRampToValueAtTime(Math.max(0.001, subPeak * Math.max(0.55, patch.sustain)), t + patch.attack + patch.decay);
+
+          subOsc.connect(subEnv);
+          subEnv.connect(this.cleanSubBus);
+          subOsc.start(t);
+          nodesToStop.push(subOsc);
+        }
 
         if (patch.type === 'fm') {
           // 2-Operator FM Synthesis (Electric Rhodes, FM Crystal Bell, Crystal Harp)
@@ -1572,12 +1659,12 @@
           if (patch.type === 'wobble') {
             const wobFilter = this.ctx.createBiquadFilter();
             wobFilter.type = 'lowpass';
-            wobFilter.frequency.setValueAtTime(650, t);
-            wobFilter.Q.value = patch.q || 7;
+            wobFilter.frequency.setValueAtTime(340, t);
+            wobFilter.Q.value = patch.q || 5;
             const wobLfo = this.ctx.createOscillator();
             const wobGain = this.ctx.createGain();
             wobLfo.frequency.value = patch.wobbleRate || 5.5;
-            wobGain.gain.value = 520;
+            wobGain.gain.value = 240;
             wobLfo.connect(wobGain);
             wobGain.connect(wobFilter.frequency);
             wobLfo.start(t);
@@ -1607,7 +1694,7 @@
           nodesToStop.push(osc1, osc2);
         }
 
-        const voice = { nodesToStop, env, release: patch.release };
+        const voice = { nodesToStop, env, subEnv, release: patch.release };
         if (autoDuration !== null) {
           this.stopSynthVoice(voice, t + autoDuration);
         }
@@ -1621,6 +1708,11 @@
         voice.env.gain.cancelScheduledValues(t);
         voice.env.gain.setValueAtTime(Math.max(0.001, voice.env.gain.value), t);
         voice.env.gain.exponentialRampToValueAtTime(0.0001, t + rel);
+        if (voice.subEnv) {
+          voice.subEnv.gain.cancelScheduledValues(t);
+          voice.subEnv.gain.setValueAtTime(Math.max(0.001, voice.subEnv.gain.value), t);
+          voice.subEnv.gain.exponentialRampToValueAtTime(0.0001, t + rel);
+        }
         voice.nodesToStop.forEach(node => {
           try { node.stop(t + rel + 0.02); } catch (e) {}
         });
@@ -1826,18 +1918,119 @@
     const audio = new PrismAudioEngine();
 
     // --------------------------------------------------------------------------
-    // 4. LOOKAHEAD SEQUENCER ENGINE (DRUMS + 4 SYNTH LOOPS + VOCAL LOOP + FX)
+    // 4. MASTER TRANSPORT CLOCK & TIMING HELPERS
     // --------------------------------------------------------------------------
     function stepDurationSec() {
-      return (60 / STATE.bpm) / 4;
-    }
-
-    function anyLoopActive() {
-      return STATE.isVocalPlaying || STATE.synthLoops.some(l => l.isPlaying || l.isRecording);
+      return (60 / STATE.bpm) / 4; // 16th note duration in seconds
     }
 
     function isClockRunning() {
-      return STATE.isDrumPlaying || anyLoopActive() || STATE.stutterRemainingSteps > 0;
+      return (
+        STATE.isDrumPlaying ||
+        STATE.isVocalPlaying ||
+        STATE.synthLoops.some(l => l.isPlaying || l.isRecording) ||
+        STATE.stutterRemainingSteps > 0 ||
+        STATE.queuedFxIds.size > 0 ||
+        STATE.soloQueued ||
+        STATE.soloActiveSteps.length > 0
+      );
+    }
+
+    // Generate a 64-beat (64-step / 4-bar) scale-locked lead solo with phrasing, rests & dynamic runs
+    function build64StepLeadSolo() {
+      const scaleDef = KEY_SCALES[STATE.keyScaleId] || KEY_SCALES.cMinor;
+      const leadRow = SYNTH_ROWS[SYNTH_ROWS.length - 1];
+      const leadPatches = leadRow ? leadRow.patches : SYNTH_SOUNDS;
+      const chosenPatch = leadPatches[Math.floor(Math.random() * leadPatches.length)];
+      STATE.soloSynthId = chosenPatch.id;
+
+      const alreadyHigh = (chosenPatch.octaveShift || 0) >= 12;
+      const baseOct = alreadyHigh ? 3 : 4;
+      const soloSteps = Array(64).fill(null);
+
+      for (let bar = 0; bar < 16; bar++) {
+        const chordDeg = STATE.activeProgressionDegrees[bar % 4] || 0;
+        const isClimaxBar = (bar === 13 || bar === 14);
+        const isFinaleBar = (bar === 15);
+
+        if (isFinaleBar) {
+          // Resolution note held across final bar
+          soloSteps[bar * 4] = {
+            midi: getScaleDegreeMidi(scaleDef, chordDeg + 7, baseOct),
+            durSteps: 3.6
+          };
+          continue;
+        }
+
+        // Leave deliberate breathing-room bars (like after a phrase) for expressive call-and-response phrasing
+        if (!isClimaxBar && bar > 0 && (bar % 4 === 3 || Math.random() < 0.24)) {
+          if (Math.random() < 0.45) {
+            // Single subtle pickup note on the last 16th leading into the next phrase
+            soloSteps[bar * 4 + 3] = {
+              midi: getScaleDegreeMidi(scaleDef, chordDeg + 4, baseOct),
+              durSteps: 0.9
+            };
+          }
+          continue;
+        }
+
+        // Vary rhythmic phrasing per 4-step bar: sustained bends, syncopated hooks, or occasional 16th-note runs
+        const phraseRoll = Math.random();
+        if (isClimaxBar || phraseRoll < 0.20) {
+          // Expressive 3- or 4-note sixteenth-note scale climb or cascade
+          const dir = Math.random() > 0.4 ? 1 : -1;
+          const startDeg = chordDeg + (dir > 0 ? 0 : 5);
+          const noteCount = Math.random() < 0.5 ? 3 : 4;
+          for (let offset = 0; offset < noteCount; offset++) {
+            const deg = startDeg + dir * offset;
+            soloSteps[bar * 4 + offset] = {
+              midi: getScaleDegreeMidi(scaleDef, deg, baseOct + (isClimaxBar ? 1 : 0)),
+              durSteps: offset === noteCount - 1 ? 1.5 : 0.85
+            };
+          }
+        } else if (phraseRoll < 0.62) {
+          // Syncopated melodic hook with intentional gaps
+          const patterns = [
+            [0, 3],
+            [1, 3],
+            [0, 2],
+            [2, 3]
+          ];
+          const chosenOffsets = patterns[Math.floor(Math.random() * patterns.length)];
+          chosenOffsets.forEach((offset, idx) => {
+            const degBoost = [0, 2, 4, 5, 7][Math.floor(Math.random() * 5)];
+            soloSteps[bar * 4 + offset] = {
+              midi: getScaleDegreeMidi(scaleDef, chordDeg + degBoost, baseOct),
+              durSteps: idx === 0 ? 1.4 : 1.1
+            };
+          });
+        } else {
+          // Soulful single sustained note with space around it
+          const startOffset = Math.random() < 0.65 ? 0 : 1;
+          soloSteps[bar * 4 + startOffset] = {
+            midi: getScaleDegreeMidi(scaleDef, chordDeg + (Math.random() < 0.5 ? 2 : 4), baseOct),
+            durSteps: 2.2
+          };
+        }
+      }
+
+      return soloSteps;
+    }
+
+    function updateSoloButtonUI() {
+      const btn = document.getElementById('solo-magic-btn');
+      if (!btn) return;
+      if (STATE.soloQueued) {
+        btn.className = 'joy-btn w-full py-2.5 px-3 rounded-xl font-fun font-bold text-xs sm:text-sm text-center border-2 text-white cursor-pointer fx-queued';
+        btn.textContent = '⏱️ QUEUED: 64-BEAT LEAD SOLO (NEXT BAR)';
+      } else if (STATE.soloActiveSteps.length > 0) {
+        const barsLeft = Math.ceil((STATE.soloActiveSteps.length - STATE.soloCursor) / 16);
+        btn.className = 'joy-btn w-full py-2.5 px-3 rounded-xl font-fun font-bold text-xs sm:text-sm text-center border-2 border-white bg-gradient-to-r from-[#ff7b00] via-[#ff2a85] to-[#b537f2] text-white shadow-[0_0_22px_rgba(255,42,133,0.85)] cursor-pointer';
+        btn.textContent = `🎸 SOLOING LIVE! (${barsLeft} BAR${barsLeft === 1 ? '' : 'S'} LEFT — CLICK TO STOP)`;
+      } else {
+        btn.className = 'joy-btn w-full py-2.5 px-3 rounded-xl font-fun font-bold text-xs sm:text-sm text-center border-2 border-orange-300/60 bg-gradient-to-r from-[#ff7b00]/30 via-[#ff2a85]/30 to-[#b537f2]/30 hover:from-[#ff7b00]/45 hover:to-[#ff2a85]/45 text-white cursor-pointer';
+        btn.textContent = '🎸 SOLO MAGIC GENERATOR (64-BEAT SOLO)';
+      }
     }
 
     function scheduleStep(step, time) {
@@ -1845,19 +2038,60 @@
       const swingOffset = (step % 2 === 1) ? (STATE.swing / 100) * (stepDurationSec() * 0.45) : 0;
       const playTime = time + swingOffset;
 
-      // 1. Fire Queued Performance FX on Step 0 (Start of Loop Cycle)
-      if (step === 0 && STATE.queuedFxIds.size > 0) {
-        const toFire = Array.from(STATE.queuedFxIds);
-        STATE.queuedFxIds.clear();
-        toFire.forEach(fxId => {
-          audio.triggerPerformanceFX(fxId, playTime);
-        });
-        const delayMs = Math.max(0, (playTime - audio.ctx.currentTime) * 1000);
-        setTimeout(() => {
-          renderPerfFxPads();
-          spawnHalo('#ffe600');
-          spawnBurst(window.innerWidth * 0.75, window.innerHeight * 0.65, 28, '#ffe600', '⚡');
-        }, delayMs);
+      // 1. Fire Queued Performance FX & Queued 64-Beat Lead Solo on Step 0 (Start of Loop Cycle)
+      if (step === 0) {
+        if (STATE.queuedFxIds.size > 0) {
+          const toFire = Array.from(STATE.queuedFxIds);
+          STATE.queuedFxIds.clear();
+          toFire.forEach(fxId => {
+            audio.triggerPerformanceFX(fxId, playTime);
+          });
+          const delayMs = Math.max(0, (playTime - audio.ctx.currentTime) * 1000);
+          setTimeout(() => {
+            renderPerfFxPads();
+            spawnHalo('#ffe600');
+            spawnBurst(window.innerWidth * 0.75, window.innerHeight * 0.65, 28, '#ffe600', '⚡');
+          }, delayMs);
+        }
+
+        if (STATE.soloQueued) {
+          STATE.soloQueued = false;
+          STATE.soloActiveSteps = build64StepLeadSolo();
+          STATE.soloCursor = 0;
+          const patchObj = SYNTH_SOUNDS.find(s => s.id === STATE.soloSynthId) || SYNTH_SOUNDS[0];
+          const delayMs = Math.max(0, (playTime - audio.ctx.currentTime) * 1000);
+          setTimeout(() => {
+            updateSoloButtonUI();
+            spawnHalo('#ff7b00');
+            spawnBurst(window.innerWidth * 0.8, window.innerHeight * 0.78, 30, '#ff7b00', '🎸');
+            showToast(`🎸 64-BEAT LEAD SOLO: ${patchObj.name.toUpperCase()}!`);
+          }, delayMs);
+        }
+      }
+
+      // 1b. Play Active 64-Step Lead Solo Note if Running
+      if (STATE.soloActiveSteps.length > 0) {
+        const soloNote = STATE.soloActiveSteps[STATE.soloCursor];
+        if (soloNote) {
+          audio.playSynthNote(soloNote.midi, playTime, stepDurationSec() * soloNote.durSteps, STATE.soloSynthId, audio.liveSynthBus);
+          const delayMs = Math.max(0, (playTime - audio.ctx.currentTime) * 1000);
+          setTimeout(() => {
+            spawnBurst(cursorPos.x, cursorPos.y, 10, '#ff7b00', '🎸');
+          }, delayMs);
+        }
+        STATE.soloCursor++;
+        if (STATE.soloCursor >= STATE.soloActiveSteps.length) {
+          STATE.soloActiveSteps = [];
+          STATE.soloCursor = 0;
+          const delayMs = Math.max(0, (playTime - audio.ctx.currentTime) * 1000);
+          setTimeout(() => {
+            updateSoloButtonUI();
+            stopClockIfIdle();
+          }, delayMs);
+        } else if (STATE.soloCursor % 16 === 0) {
+          const delayMs = Math.max(0, (playTime - audio.ctx.currentTime) * 1000);
+          setTimeout(() => updateSoloButtonUI(), delayMs);
+        }
       }
 
       // 2. Beat Stutter Chopper
@@ -1912,9 +2146,11 @@
           const notes = loop.steps[step];
           if (notes && notes.length > 0) {
             const bus = audio.loopBuses[loopIdx];
+            const octShiftSemis = (loop.octaveOffset || 0) * 12;
             notes.forEach(entry => {
               const durSteps = entry.durSteps || 1.35;
-              audio.playSynthNote(entry.midi, playTime, stepDurationSec() * durSteps, entry.synthId || loop.synthId, bus);
+              const shiftedMidi = Math.max(12, Math.min(115, entry.midi + octShiftSemis));
+              audio.playSynthNote(shiftedMidi, playTime, stepDurationSec() * durSteps, loop.synthId, bus);
             });
             const delayMs = Math.max(0, (playTime - audio.ctx.currentTime) * 1000);
             setTimeout(() => {
@@ -2062,12 +2298,15 @@
       const scaleDef = KEY_SCALES[STATE.keyScaleId] || KEY_SCALES.cMinor;
       const chords = getActiveChords(); // 4 chords, one per 4-step bar (steps 0..3, 4..7, 8..11, 12..15)
       loop.steps = Array.from({ length: 16 }, () => []);
+      loop.octaveOffset = 0;
 
       if (loop.role === 'BASS') {
-        // LOOP 1: Grounded Bassline anchored on chord roots, fifths & octaves in low register
-        const bassPatches = styleOpts.bassPatches || ['reeseBass', 'acid303', 'wobbleDub', 'fmSlapBass', 'moogBass', 'glide808'];
+        // LOOP 1: Grounded Bassline anchored on chord roots, fifths & octaves in low register (including Dubstep subs!)
+        const bassPatches = styleOpts.bassPatches || ['reeseBass', 'acid303', 'wobbleDub', 'fmSlapBass', 'moogBass', 'glide808', 'riddimGrowl', 'filthWobble', 'neuroRezz', 'subZeroDrop', 'screamFmBass', 'cyberHornBass'];
         const chosenPatch = bassPatches[Math.floor(Math.random() * bassPatches.length)];
         loop.synthId = chosenPatch;
+        const patchObj = SYNTH_SOUNDS.find(s => s.id === chosenPatch);
+        const isDeepDubstepSub = patchObj && (patchObj.octaveShift || 0) <= -24;
 
         const rhythmTemplates = [
           [0, 2, 3],       // Syncopated electro/pop pulse
@@ -2080,9 +2319,9 @@
 
         for (let bar = 0; bar < 4; bar++) {
           const deg = STATE.activeProgressionDegrees[bar];
-          // Bass patches already shift -12 internally, so base 3 sounds in Octave 2 (deep low end)
-          const rootMidi = getScaleDegreeMidi(scaleDef, deg, 3);
-          const fifthMidi = getScaleDegreeMidi(scaleDef, deg + (scaleDef.intervals.length >= 7 ? 4 : 3), 3);
+          const baseOct = 3;
+          const rootMidi = getScaleDegreeMidi(scaleDef, deg, baseOct);
+          const fifthMidi = getScaleDegreeMidi(scaleDef, deg + (scaleDef.intervals.length >= 7 ? 4 : 3), baseOct);
           const octaveMidi = rootMidi + 12;
 
           template.forEach((offset, idx) => {
@@ -2244,20 +2483,20 @@
     // 7 Distinct Musical Arrangement Archetypes for "Magic Full Jam"
     const FULL_JAM_ARCHETYPES = [
       {
-        name: 'Deep Dub / Half-Time Wobble',
+        name: 'Deep Dubstep / Riddim Wobble',
         drumPreset: 'trap808',
         drumKit: 'neon808',
         vocalStyle: 'dubEchoPhrase',
         useVocals: true,
         muteLead: false,
         styleOpts: {
-          bassPatches: ['wobbleDub', 'glide808'],
+          bassPatches: ['riddimGrowl', 'filthWobble', 'neuroRezz', 'subZeroDrop'],
           bassRhythm: [0, 3],
           chordPatches: ['fmRhodes', 'glassOrgan'],
           chordStyle: 'offbeat',
           arpPatches: ['kalimbaTone', 'marimbaWood'],
           sparseArp: true,
-          leadPatches: ['alienTheremin', 'saxReed'],
+          leadPatches: ['alienTheremin', 'screamFmBass'],
           highLead: true
         }
       },
@@ -2421,7 +2660,7 @@
         card.style.setProperty('--loop-color', loop.color);
 
         card.addEventListener('click', (e) => {
-          if (e.target.closest('button') || e.target.closest('input')) return;
+          if (e.target.closest('button') || e.target.closest('input') || e.target.closest('select')) return;
           STATE.selectedLoopIdx = idx;
           renderSynthLoops();
         });
@@ -2433,7 +2672,6 @@
             <span class="w-3 h-3 rounded-full shrink-0" style="background:${loop.color}; box-shadow: 0 0 8px ${loop.color};"></span>
             <span class="font-fun font-bold text-sm text-white">${loop.name}</span>
             <span class="text-[9px] font-fun font-extrabold px-1.5 py-0.5 rounded-md text-slate-950 shrink-0" style="background:${loop.roleBadgeColor};">${loop.role}</span>
-            <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-slate-200 truncate">${patchObj.icon} ${patchObj.name}</span>
           </div>
         `;
 
@@ -2446,12 +2684,87 @@
           loop.steps = Array.from({ length: 16 }, () => []);
           loop.isPlaying = false;
           loop.isRecording = false;
+          loop.octaveOffset = 0;
           stopClockIfIdle();
           renderSynthLoops();
           showToast(`🗑️ ${loop.name.toUpperCase()} CLEARED`);
           clearBtn.blur();
         });
         topRow.appendChild(clearBtn);
+
+        // On-the-Fly Synth Patch Dropdown + Octave Shift Controls for this Loop
+        const soundOctRow = document.createElement('div');
+        soundOctRow.className = 'flex items-center justify-between gap-1.5';
+
+        const synthSelect = document.createElement('select');
+        synthSelect.className = 'prism-select text-[11px] flex-1 min-w-0 !py-1 !px-2 !rounded-xl';
+        synthSelect.title = `Change synth sound for ${loop.name}`;
+        SYNTH_ROWS.forEach(rowObj => {
+          const optGroup = document.createElement('optgroup');
+          optGroup.label = rowObj.category;
+          rowObj.patches.forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = p.id;
+            opt.textContent = `${p.icon} ${p.name}`;
+            if (p.id === loop.synthId) opt.selected = true;
+            optGroup.appendChild(opt);
+          });
+          synthSelect.appendChild(optGroup);
+        });
+        synthSelect.addEventListener('change', (e) => {
+          audio.unlock();
+          STATE.selectedLoopIdx = idx;
+          loop.synthId = e.target.value;
+          loop.steps.forEach(bucket => bucket.forEach(entry => { entry.synthId = loop.synthId; }));
+          STATE.activeSynthId = loop.synthId;
+          renderSynthPills();
+          renderSynthLoops();
+          const chosen = SYNTH_SOUNDS.find(s => s.id === loop.synthId);
+          if (chosen) showToast(`🎛️ ${loop.name}: ${chosen.name.toUpperCase()}`);
+          synthSelect.blur();
+        });
+
+        const octWrap = document.createElement('div');
+        octWrap.className = 'flex items-center gap-0.5 bg-black/45 px-1 py-0.5 rounded-xl border border-white/15 shrink-0';
+
+        const octDown = document.createElement('button');
+        octDown.tabIndex = -1;
+        octDown.className = 'joy-btn px-1.5 py-0.5 rounded-lg font-fun font-bold text-[10px] bg-white/10 hover:bg-white/20 text-cyan-300 cursor-pointer';
+        octDown.textContent = '-OCT';
+        octDown.title = `Lower ${loop.name} by 1 Octave`;
+        octDown.addEventListener('click', () => {
+          audio.unlock();
+          STATE.selectedLoopIdx = idx;
+          loop.octaveOffset = Math.max(-2, (loop.octaveOffset || 0) - 1);
+          renderSynthLoops();
+          const label = loop.octaveOffset === 0 ? '0' : (loop.octaveOffset > 0 ? `+${loop.octaveOffset}` : `${loop.octaveOffset}`);
+          showToast(`🎹 ${loop.name} OCTAVE: ${label}`);
+          octDown.blur();
+        });
+
+        const octBadge = document.createElement('span');
+        const curOct = loop.octaveOffset || 0;
+        octBadge.className = 'px-1 font-fun font-bold text-[10px] text-amber-300 min-w-[24px] text-center';
+        octBadge.textContent = curOct === 0 ? '0' : (curOct > 0 ? `+${curOct}` : `${curOct}`);
+        octBadge.title = 'Current loop octave shift';
+
+        const octUp = document.createElement('button');
+        octUp.tabIndex = -1;
+        octUp.className = 'joy-btn px-1.5 py-0.5 rounded-lg font-fun font-bold text-[10px] bg-white/10 hover:bg-white/20 text-cyan-300 cursor-pointer';
+        octUp.textContent = '+OCT';
+        octUp.title = `Raise ${loop.name} by 1 Octave`;
+        octUp.addEventListener('click', () => {
+          audio.unlock();
+          STATE.selectedLoopIdx = idx;
+          loop.octaveOffset = Math.min(2, (loop.octaveOffset || 0) + 1);
+          renderSynthLoops();
+          const label = loop.octaveOffset === 0 ? '0' : (loop.octaveOffset > 0 ? `+${loop.octaveOffset}` : `${loop.octaveOffset}`);
+          showToast(`🎹 ${loop.name} OCTAVE: ${label}`);
+          octUp.blur();
+        });
+
+        octWrap.append(octDown, octBadge, octUp);
+        soundOctRow.append(synthSelect, octWrap);
 
         const btnRow = document.createElement('div');
         btnRow.className = 'grid grid-cols-2 gap-1.5';
@@ -2544,25 +2857,78 @@
           strip.appendChild(cell);
         }
 
-        card.append(topRow, btnRow, volRow, strip);
+        card.append(topRow, soundOctRow, btnRow, volRow, strip);
         container.appendChild(card);
       });
     }
 
     // --------------------------------------------------------------------------
-    // 6. REACTIVE CANVAS & VISUAL PLAYHEAD SYNC
+    // 6. REACTIVE CANVAS, CURSOR STAR GLITTER & VISUAL PLAYHEAD SYNC
     // --------------------------------------------------------------------------
     const canvas = document.getElementById('prism-canvas');
     const ctx = canvas.getContext('2d');
+    const glitterCanvas = document.getElementById('glitter-overlay');
+    const glitterCtx = glitterCanvas.getContext('2d');
     let particles = [];
+    let starGlitter = [];
     let halos = [];
+    const cursorPos = { x: window.innerWidth * 0.5, y: window.innerHeight * 0.5 };
+    let lastCursorSparkleTime = 0;
 
     function resizeCanvas() {
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
+      glitterCanvas.width = window.innerWidth;
+      glitterCanvas.height = window.innerHeight;
     }
     window.addEventListener('resize', resizeCanvas);
     resizeCanvas();
+
+    function drawStarShape(context, cx, cy, spikes, outerR, innerR) {
+      let rot = (Math.PI / 2) * 3;
+      const step = Math.PI / spikes;
+      context.beginPath();
+      context.moveTo(cx, cy - outerR);
+      for (let i = 0; i < spikes; i++) {
+        context.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+        rot += step;
+        context.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+        rot += step;
+      }
+      context.lineTo(cx, cy - outerR);
+      context.closePath();
+      context.fill();
+    }
+
+    function spawnStarGlitter(x, y, count = 4, color = '#ffe600', spread = 2.6, sizeScale = 1.0) {
+      const colors = [color, '#ffffff', '#ffe600', '#00f0ff', '#ff2a85', '#b537f2'];
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 0.6 + Math.random() * spread;
+        starGlitter.push({
+          x: x + (Math.random() - 0.5) * 8,
+          y: y + (Math.random() - 0.5) * 8,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 0.5,
+          size: (4.5 + Math.random() * 5.5) * sizeScale,
+          alpha: 1,
+          decay: 0.022 + Math.random() * 0.018,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * Math.PI,
+          rotSpeed: (Math.random() - 0.5) * 0.16
+        });
+      }
+    }
+
+    window.addEventListener('pointermove', (e) => {
+      cursorPos.x = e.clientX;
+      cursorPos.y = e.clientY;
+      const now = performance.now();
+      if (now - lastCursorSparkleTime > 26) {
+        lastCursorSparkleTime = now;
+        spawnStarGlitter(cursorPos.x, cursorPos.y, 2, '#00f0ff', 1.8, 0.85);
+      }
+    }, { passive: true });
 
     function spawnBurst(x, y, count = 14, color = '#00f0ff', symbol = null) {
       const colors = [color, '#ffffff', '#ffe600', '#ff2a85', '#00f0ff', '#2de370'];
@@ -2596,6 +2962,11 @@
 
     function triggerDrumFX(track) {
       if (track.id === 'kick') spawnHalo(track.color);
+      if (track.id === 'zap') {
+        // Extra sparkling star glitter burst directly from the user's cursor on purple Zap beats!
+        spawnStarGlitter(cursorPos.x, cursorPos.y, 22, '#b537f2', 5.2, 1.35);
+        spawnHalo('#b537f2');
+      }
       const rx = canvas.width * (0.2 + Math.random() * 0.6);
       const ry = canvas.height * (0.18 + Math.random() * 0.35);
       spawnBurst(rx, ry, 10, track.color);
@@ -2674,7 +3045,7 @@
         const p = particles[i];
         p.x += p.vx;
         p.y += p.vy;
-        p.vy += 0.06;
+        p.vy += 0.05;
         p.alpha -= p.decay;
         if (p.alpha <= 0) {
           particles.splice(i, 1);
@@ -2683,7 +3054,7 @@
         ctx.save();
         ctx.globalAlpha = p.alpha;
         ctx.fillStyle = p.color;
-        ctx.shadowBlur = 12;
+        ctx.shadowBlur = 14;
         ctx.shadowColor = p.color;
         if (p.symbol) {
           ctx.font = 'bold 22px Fredoka, sans-serif';
@@ -2694,6 +3065,30 @@
           ctx.fill();
         }
         ctx.restore();
+      }
+
+      // Render Foreground Cursor Star Glitter & Purple Drum Bursts on top of all UI
+      glitterCtx.clearRect(0, 0, glitterCanvas.width, glitterCanvas.height);
+      for (let i = starGlitter.length - 1; i >= 0; i--) {
+        const s = starGlitter[i];
+        s.x += s.vx;
+        s.y += s.vy;
+        s.vy += 0.04;
+        s.rotation += s.rotSpeed;
+        s.alpha -= s.decay;
+        if (s.alpha <= 0) {
+          starGlitter.splice(i, 1);
+          continue;
+        }
+        glitterCtx.save();
+        glitterCtx.globalAlpha = s.alpha;
+        glitterCtx.fillStyle = s.color;
+        glitterCtx.shadowBlur = 16;
+        glitterCtx.shadowColor = s.color;
+        glitterCtx.translate(s.x, s.y);
+        glitterCtx.rotate(s.rotation);
+        drawStarShape(glitterCtx, 0, 0, 4, s.size, s.size * 0.36);
+        glitterCtx.restore();
       }
     }
 
@@ -3098,36 +3493,85 @@
         l.isRecording = false;
       });
       STATE.queuedFxIds.clear();
+      STATE.soloQueued = false;
+      STATE.soloActiveSteps = [];
+      STATE.soloCursor = 0;
       STATE.stutterRemainingSteps = 0;
       audio.liveVoices.forEach((_, key) => audio.liveNoteOff(key));
       stopClockIfIdle();
       updateTransportUI();
       updateVocalUI();
+      updateSoloButtonUI();
       renderSynthLoops();
       renderPerfFxPads();
       showToast('🛑 ALL PLAYBACK STOPPED');
       e.currentTarget.blur();
     });
 
-    // Drum Kit Sound Presets Dropdown
+    // Queued 64-Step (4-Bar) Lead Solo Magic Generator Button
+    document.getElementById('solo-magic-btn').addEventListener('click', (e) => {
+      audio.unlock();
+      if (STATE.soloActiveSteps.length > 0) {
+        STATE.soloActiveSteps = [];
+        STATE.soloCursor = 0;
+        updateSoloButtonUI();
+        stopClockIfIdle();
+        showToast('🎸 LEAD SOLO STOPPED');
+      } else if (STATE.soloQueued) {
+        STATE.soloQueued = false;
+        updateSoloButtonUI();
+        stopClockIfIdle();
+        showToast('⏱️ QUEUED SOLO CANCELED');
+      } else if (isClockRunning()) {
+        STATE.soloQueued = true;
+        updateSoloButtonUI();
+        showToast('⏱️ 64-BEAT LEAD SOLO QUEUED FOR NEXT BAR!');
+      } else {
+        STATE.soloActiveSteps = build64StepLeadSolo();
+        STATE.soloCursor = 0;
+        ensureClockStarted();
+        updateSoloButtonUI();
+        const patchObj = SYNTH_SOUNDS.find(s => s.id === STATE.soloSynthId) || SYNTH_SOUNDS[0];
+        showToast(`🎸 64-BEAT LEAD SOLO: ${patchObj.name.toUpperCase()}!`);
+      }
+      e.currentTarget.blur();
+    });
+
+    document.getElementById('vocal-style-select').addEventListener('change', (e) => {
+      audio.unlock();
+      STATE.vocalStyleId = e.target.value;
+      updateVocalUI();
+      const pat = VOCAL_LOOP_PATTERNS[STATE.vocalStyleId];
+      showToast(`🎤 VOCAL STYLE: ${pat.name.toUpperCase()}`);
+    });
+
+    document.getElementById('vocal-play-btn').addEventListener('click', (e) => {
+      audio.unlock();
+      STATE.isVocalPlaying = !STATE.isVocalPlaying;
+      updateVocalUI();
+      if (STATE.isVocalPlaying) {
+        ensureClockStarted();
+        showToast('🎤 VOCAL LOOP PLAYING!');
+      } else {
+        stopClockIfIdle();
+        showToast('🎤 VOCAL LOOP MUTED');
+      }
+      e.currentTarget.blur();
+    });
+
     document.getElementById('drum-kit-select').addEventListener('change', (e) => {
       audio.unlock();
       STATE.drumKitId = e.target.value;
-      audio.playDrum('kick');
-      setTimeout(() => audio.playDrum('snare'), 120);
       const kit = DRUM_KITS[STATE.drumKitId];
-      showToast(`🥁 DRUM KIT: ${kit.label.toUpperCase()}`);
+      if (kit) showToast(`🥁 DRUM KIT: ${kit.label}`);
     });
 
-    // Groove Presets Dropdown
     document.getElementById('preset-select').addEventListener('change', (e) => {
       audio.unlock();
       loadBeatPreset(e.target.value);
-      const label = e.target.options[e.target.selectedIndex].text;
-      showToast(`🎶 GROOVE: ${label.toUpperCase()}`);
+      showToast(`✨ GROOVE LOADED`);
     });
 
-    // Drum Master Volume Slider
     document.getElementById('drum-vol-slider').addEventListener('input', (e) => {
       audio.unlock();
       STATE.drumVolume = Number(e.target.value) / 100;
@@ -3135,51 +3579,44 @@
       audio.updateMixersAndFX();
     });
 
-    // Live Synth Master Volume Slider
-    document.getElementById('live-synth-vol-slider').addEventListener('input', (e) => {
-      audio.unlock();
-      STATE.liveSynthVolume = Number(e.target.value) / 100;
-      document.getElementById('live-synth-vol-display').textContent = `${e.target.value}%`;
-      audio.updateMixersAndFX();
-    });
-
-    // Drum Magic Mix & Clear Beat
     document.getElementById('drum-random-btn').addEventListener('click', (e) => {
       audio.unlock();
       DRUM_TRACKS.forEach(tr => {
-        tr.steps = Array.from({ length: 16 }, (_, i) => {
-          if (tr.id === 'kick') return i % 4 === 0 || (i === 14 && Math.random() > 0.45);
-          if (tr.id === 'snare' || tr.id === 'clap') return i === 4 || i === 12;
-          if (tr.id === 'hat') return i % 2 === 0 || Math.random() > 0.65;
-          return Math.random() > 0.78;
+        const density = tr.id === 'kick' ? 0.32 : (tr.id === 'hat' ? 0.55 : (tr.id === 'zap' ? 0.14 : 0.25));
+        tr.steps = Array.from({ length: 16 }, (_, idx) => {
+          if (tr.id === 'kick' && idx === 0) return true;
+          if ((tr.id === 'snare' || tr.id === 'clap') && (idx === 4 || idx === 12)) return Math.random() > 0.25;
+          return Math.random() < density;
         });
       });
       renderBeatGrid();
-      spawnBurst(window.innerWidth * 0.45, window.innerHeight * 0.25, 28, '#ff2a85', '🥁');
-      showToast('🎲 NEW DRUM GROOVE GENERATED!');
+      ensureClockStarted();
+      if (!STATE.isDrumPlaying) {
+        STATE.isDrumPlaying = true;
+        updateTransportUI();
+      }
+      showToast('🎲 NEW DRUM MAGIC MIX!');
       e.currentTarget.blur();
     });
 
     document.getElementById('clear-beat-btn').addEventListener('click', (e) => {
-      DRUM_TRACKS.forEach(tr => { tr.steps = Array(16).fill(false); });
+      DRUM_TRACKS.forEach(tr => tr.steps.fill(false));
       renderBeatGrid();
-      showToast('🧹 DRUM GRID CLEARED');
+      showToast('🧹 BEAT GRID CLEARED');
       e.currentTarget.blur();
     });
 
-    // Synth Loops Controls
     document.getElementById('key-scale-select').addEventListener('change', (e) => {
       audio.unlock();
       STATE.keyScaleId = e.target.value;
       pickNewProgressionForScale();
-      const scaleDef = KEY_SCALES[STATE.keyScaleId];
-      const scaleLockBtn = document.getElementById('scale-lock-btn');
-      if (scaleLockBtn) {
-        scaleLockBtn.textContent = `✨ Scale Lock (${scaleDef.label}): ${STATE.scaleLock ? 'ON' : 'OFF'}`;
+      const scaleLabel = (KEY_SCALES[STATE.keyScaleId] || KEY_SCALES.cMinor).label;
+      const lockBtn = document.getElementById('scale-lock-btn');
+      if (lockBtn) {
+        lockBtn.textContent = `✨ Scale Lock (${scaleLabel}): ${STATE.scaleLock ? 'ON' : 'OFF'}`;
       }
       renderChromaticPiano();
-      const chords = getActiveChords().map(c => c.name).join(' → ');
-      showToast(`🎼 KEY & SCALE: ${scaleDef.label.toUpperCase()} [${chords}]`);
+      showToast(`🎼 KEY & SCALE: ${scaleLabel.toUpperCase()}`);
     });
 
     document.getElementById('synth-magic-mix-btn').addEventListener('click', (e) => {
@@ -3193,40 +3630,22 @@
     });
 
     document.getElementById('clear-all-loops-btn').addEventListener('click', (e) => {
-      STATE.isVocalPlaying = false;
       STATE.synthLoops.forEach(l => {
         l.steps = Array.from({ length: 16 }, () => []);
         l.isPlaying = false;
         l.isRecording = false;
       });
       stopClockIfIdle();
-      updateVocalUI();
       renderSynthLoops();
-      showToast('🗑️ ALL SYNTH & VOCAL LOOPS CLEARED');
+      showToast('🗑️ ALL 4 SYNTH LOOPS CLEARED');
       e.currentTarget.blur();
     });
 
-    // Vocal Loop Controls
-    document.getElementById('vocal-play-btn').addEventListener('click', (e) => {
+    document.getElementById('live-synth-vol-slider').addEventListener('input', (e) => {
       audio.unlock();
-      STATE.isVocalPlaying = !STATE.isVocalPlaying;
-      updateVocalUI();
-      if (STATE.isVocalPlaying) {
-        ensureClockStarted();
-        const pat = VOCAL_LOOP_PATTERNS[STATE.vocalStyleId];
-        showToast(`🎤 VOCALS ON: ${pat.name.toUpperCase()}`);
-      } else {
-        stopClockIfIdle();
-      }
-      e.currentTarget.blur();
-    });
-
-    document.getElementById('vocal-style-select').addEventListener('change', (e) => {
-      audio.unlock();
-      STATE.vocalStyleId = e.target.value;
-      updateVocalUI();
-      const pat = VOCAL_LOOP_PATTERNS[STATE.vocalStyleId];
-      showToast(`🎤 VOCAL STYLE: ${pat.name.toUpperCase()}`);
+      STATE.liveSynthVolume = Number(e.target.value) / 100;
+      document.getElementById('live-synth-vol-display').textContent = `${e.target.value}%`;
+      audio.updateMixersAndFX();
     });
 
     document.getElementById('vocal-vol-slider').addEventListener('input', (e) => {
